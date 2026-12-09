@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { Navbar, Footer, Badge, Button, MetricCard, ExcluirContaCard } from '../components'
+import { Navbar, Footer, Badge, Button, MetricCard, ExcluirContaCard, ConversaoModal } from '../components'
+import { converterCreditos } from '../services/creditosService'
+import { VALOR_CREDITO_REAIS, AMBIENTE_SIMULACAO } from '../config/fiscal'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 
@@ -12,6 +14,9 @@ function EmpresaDashboard() {
   const [empresa, setEmpresa] = useState(null)
   const [totalProdutos, setTotalProdutos] = useState(0)
   const [resgates, setResgates] = useState([])
+  const [conversaoAberta, setConversaoAberta] = useState(false)
+  const [convertendo, setConvertendo] = useState(false)
+  const [aviso, setAviso] = useState(null)
 
   const carregarDashboard = useCallback(async () => {
     if (!empresaId) {
@@ -71,6 +76,27 @@ function EmpresaDashboard() {
     carregarDashboard()
   }, [carregarDashboard])
 
+  const creditosAcumulados = Number(empresa?.creditos_acumulados) || 0
+
+  async function handleConverter() {
+    setConvertendo(true)
+    setAviso(null)
+    try {
+      await converterCreditos({ empresaId })
+      setAviso({
+        tipo: 'sucesso',
+        texto: `Conversão de ${creditosAcumulados} créditos registrada (R$ ${(creditosAcumulados * VALOR_CREDITO_REAIS).toFixed(2)}).${AMBIENTE_SIMULACAO ? ' Liquidação simulada: nenhum valor foi transferido.' : ''}`,
+      })
+      setConversaoAberta(false)
+      await carregarDashboard()
+    } catch (err) {
+      setAviso({ tipo: 'erro', texto: err.message })
+      setConversaoAberta(false)
+    } finally {
+      setConvertendo(false)
+    }
+  }
+
   if (loading) {
     return (
       <>
@@ -99,13 +125,35 @@ function EmpresaDashboard() {
             )}
           </div>
 
-          <Link to="/empresa/produtos">
-            <Button variant="primary">Gerenciar produtos</Button>
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={creditosAcumulados <= 0}
+              onClick={() => setConversaoAberta(true)}
+            >
+              Converter créditos
+            </Button>
+            <Link to="/empresa/produtos">
+              <Button variant="primary">Gerenciar produtos</Button>
+            </Link>
+          </div>
         </div>
 
+        {aviso && (
+          <div
+            role="status"
+            className={`mb-6 p-4 rounded-lg text-sm border ${
+              aviso.tipo === 'sucesso'
+                ? 'bg-green-50 border-green-200 text-green-700'
+                : 'bg-red-50 border-red-200 text-red-700'
+            }`}
+          >
+            {aviso.texto}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
-          <MetricCard value={empresa?.creditos_acumulados || 0} label="Créditos acumulados" />
+          <MetricCard value={creditosAcumulados} label="Créditos acumulados" />
           <MetricCard value={totalProdutos} label="Produtos cadastrados" />
           <MetricCard value={resgates.length} label="Resgates recebidos" />
         </div>
@@ -141,6 +189,17 @@ function EmpresaDashboard() {
           <ExcluirContaCard creditos={empresa?.creditos_acumulados || 0} />
         </div>
       </section>
+
+      {conversaoAberta && (
+        <ConversaoModal
+          valorDisponivel={creditosAcumulados}
+          valorReais={creditosAcumulados * VALOR_CREDITO_REAIS}
+          simulacao={AMBIENTE_SIMULACAO}
+          processando={convertendo}
+          onClose={() => setConversaoAberta(false)}
+          onConfirm={handleConverter}
+        />
+      )}
 
       <Footer />
     </>

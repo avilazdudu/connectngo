@@ -3,6 +3,7 @@ import { Navbar, Footer, Badge, ResgateModal, Button } from '../components'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import { getProdutosMarketplace } from '../services/marketplaceService'
+import { resgatarProduto } from '../services/creditosService'
 
 function OngMarketplace() {
   const { user } = useAuth()
@@ -79,45 +80,14 @@ function OngMarketplace() {
     }
 
     try {
-      const idTransacao = 't_' + Date.now()
-      const dataHoje = new Date().toISOString().split('T')[0]
-
-      const { error: erroTransacao } = await supabase
-        .from('transacoes')
-        .insert({
-          id: idTransacao,
-          origem: user.id,
-          destino_produto_id: produtoSelecionado.id,
-          valor: produtoSelecionado.creditosNecessarios,
-          tipo: 'resgate',
-          data: dataHoje,
-        })
-
-      if (erroTransacao) throw erroTransacao
+      await resgatarProduto({
+        ongId: user.id,
+        produtoId: produtoSelecionado.id,
+        empresaId: empresaSelecionada.id,
+        valor: produtoSelecionado.creditosNecessarios,
+      })
 
       const novoSaldoOng = saldoOng - produtoSelecionado.creditosNecessarios
-      const { error: erroOng } = await supabase
-        .from('ongs')
-        .update({ creditos_recebidos: novoSaldoOng })
-        .eq('id', user.id)
-
-      if (erroOng) throw erroOng
-
-      const { data: empresaAtual } = await supabase
-        .from('empresas')
-        .select('creditos_acumulados')
-        .eq('id', empresaSelecionada.id)
-        .maybeSingle()
-
-      const { error: erroEmpresa } = await supabase
-        .from('empresas')
-        .update({
-          creditos_acumulados: (Number(empresaAtual?.creditos_acumulados) || 0) + produtoSelecionado.creditosNecessarios,
-        })
-        .eq('id', empresaSelecionada.id)
-
-      if (erroEmpresa) throw erroEmpresa
-
       setSaldoOng(novoSaldoOng)
       setMensagem(`Resgate de "${produtoSelecionado.nome}" concluído com sucesso!`)
       setProdutoSelecionado(null)

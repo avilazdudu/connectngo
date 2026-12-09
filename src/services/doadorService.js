@@ -78,7 +78,6 @@ export async function doarCreditos({ doadorId, ongId, valor }) {
   return { success: true }
 }
 
-// Histórico de transações do doador
 export async function getExtratoDoador(doadorId) {
   const { data, error } = await supabase
     .from('transacoes')

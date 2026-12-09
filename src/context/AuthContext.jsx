@@ -116,7 +116,7 @@ export function AuthProvider({ children }) {
         id: novoUsuarioRow.id,
         cnpj: dados.cnpj,
         categoria: dados.categoria || 'Assistência Social',
-        regiao: dados.regiao || 'Sul',
+        regiao: dados.regiao,
         descricao: dados.descricao || '',
         creditos_recebidos: 0,
         beneficiarios: 0,

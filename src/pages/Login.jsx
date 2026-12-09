@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { Navbar, Footer, Input, Button, Badge } from '../components'
 import { useAuth } from '../context/AuthContext'
 
@@ -12,6 +12,7 @@ const dashboardPorTipo = {
 function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -31,7 +32,11 @@ function Login() {
         return
       }
 
-      const destino = dashboardPorTipo[resultado.user.tipo] || '/'
+      const pedido = location.state?.from
+      const prefixo = `/${resultado.user.tipo}/`
+      const destino = pedido && (!pedido.match(/^\/(doador|ong|empresa)\//) || pedido.startsWith(prefixo))
+        ? pedido
+        : dashboardPorTipo[resultado.user.tipo] || '/'
       navigate(destino)
     } catch (err) {
       setErro('Ocorreu um erro ao tentar entrar. Tente novamente.')

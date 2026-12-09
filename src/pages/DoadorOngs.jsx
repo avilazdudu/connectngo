@@ -3,9 +3,11 @@ import { useSearchParams } from 'react-router-dom'
 import { Navbar, Footer, Card, FilterSelect, DoacaoModal, Badge } from '../components'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
+import { doarCreditos } from '../services/creditosService'
+import { CATEGORIAS_ONG, REGIOES, normalizarCategoria } from '../constants/dominio'
 
-const categorias = ['Todas', 'Fome', 'Saúde', 'Educação', 'Animais', 'Meio Ambiente', 'Assistência Social']
-const regioes = ['Todas', 'Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste', 'Sul']
+const categorias = ['Todas', ...CATEGORIAS_ONG]
+const regioes = ['Todas', ...REGIOES]
 
 function DoadorOngs() {
   const { user, refreshUser } = useAuth()
@@ -48,7 +50,8 @@ function DoadorOngs() {
           id: ong.id,
           nome: mapaNomes.get(ong.id) || 'ONG Parceira',
           cnpj: ong.cnpj,
-          categoria: ong.categoria,
+          categoria: normalizarCategoria(ong.categoria),
+          verificada: ong.verificada === true,
           regiao: ong.regiao,
           descricao: ong.descricao,
           creditosRecebidos: Number(ong.creditos_recebidos) || 0,
@@ -101,39 +104,7 @@ function DoadorOngs() {
     }
 
     try {
-      // 1. Gera ID único e insere na tabela transacoes
-      const idTransacao = 't_' + Date.now()
-      const dataHoje = new Date().toISOString().split('T')[0]
-
-      const { error: errTransacao } = await supabase
-        .from('transacoes')
-        .insert({
-          id: idTransacao,
-          origem: user.id,
-          destino_usuario_id: ongSelecionada.id,
-          valor: valorNumerico,
-          tipo: 'doacao',
-          data: dataHoje,
-        })
-
-      if (errTransacao) throw errTransacao
-
-      // 2. Debita do usuário doador
-      const { error: errDoador } = await supabase
-        .from('usuarios')
-        .update({ saldo_creditos: saldo - valorNumerico })
-        .eq('id', user.id)
-
-      if (errDoador) throw errDoador
-
-      // 3. Incrementa na tabela ongs
-      const novosCreditos = ongSelecionada.creditosRecebidos + valorNumerico
-      const { error: errOng } = await supabase
-        .from('ongs')
-        .update({ creditos_recebidos: novosCreditos })
-        .eq('id', ongSelecionada.id)
-
-      if (errOng) throw errOng
+      await doarCreditos({ doadorId: user.id, ongId: ongSelecionada.id, valor: valorNumerico })
 
       // 4. Feedback e sincronização
       setMensagemSucesso(`Doação de ${valorNumerico} créditos enviada com sucesso para ${ongSelecionada.nome}!`)
@@ -210,6 +181,8 @@ function DoadorOngs() {
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
+              aria-pressed={apenasForaSudeste}
               onClick={() => setApenasForaSudeste(!apenasForaSudeste)}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 apenasForaSudeste
@@ -245,7 +218,7 @@ function DoadorOngs() {
                 image={ong.imagem}
                 title={ong.nome}
                 description={ong.descricao}
-                category={`${ong.categoria} · ${ong.regiao}`}
+                category={`${ong.categoria} · ${ong.regiao}${ong.verificada ? ' · ✓ Verificada' : ''}`}
                 arrecadado={ong.creditosRecebidos}
                 meta={Math.max(ong.creditosRecebidos + 1000, 3000)}
                 actionLabel="Doar créditos"

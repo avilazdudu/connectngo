@@ -1,6 +1,5 @@
 import { supabase } from './supabase'
 
-// Produtos disponíveis no marketplace (/ong/marketplace)
 export async function getProdutosMarketplace() {
   const { data, error } = await supabase
     .from('produtos')
@@ -20,7 +19,6 @@ export async function getProdutosMarketplace() {
   return data
 }
 
-// Produtos cadastrados por uma empresa específica (/empresa/produtos)
 export async function getProdutosPorEmpresa(empresaId) {
   const { data, error } = await supabase
     .from('produtos')

@@ -14,7 +14,6 @@ function Card({
   disabled = false,
 }) {
   return (
-    // Wrapper com perspective — necessário para o filho 3D "ganhar profundidade"
     <div className="perspective-1000 w-full">
       <div className="tilt-card preserve-3d bg-white rounded-none shadow-sm overflow-hidden border border-gray-100 w-full">
         <div className="h-40 sm:h-48 w-full bg-blue-50 overflow-hidden">

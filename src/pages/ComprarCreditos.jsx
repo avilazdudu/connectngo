@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Navbar, Footer, Badge, Button } from '../components'
 import { useAuth } from '../context/AuthContext'
-import { supabase } from '../services/supabase'
+import { comprarCreditos } from '../services/creditosService'
 
 const pacotes = [
   { id: 'p100', creditos: 100, destaque: false },
@@ -27,14 +27,7 @@ function ComprarCreditos() {
     setSucesso('')
 
     try {
-      const novoSaldo = (user.saldoCreditos || 0) + pacote.creditos
-
-      const { error } = await supabase
-        .from('usuarios')
-        .update({ saldo_creditos: novoSaldo })
-        .eq('id', user.id)
-
-      if (error) throw error
+      await comprarCreditos({ doadorId: user.id, creditos: pacote.creditos })
 
       if (refreshUser) await refreshUser()
 
@@ -60,7 +53,7 @@ function ComprarCreditos() {
           Saldo atual: <strong className="text-green-700">{user?.saldoCreditos ?? 0} créditos</strong>
         </p>
         <p className="text-xs text-gray-400 mb-8">
-          Ambiente de simulação: a aquisição aqui é simbólica, não envolve pagamento real.
+          Ambiente de simulação: a aquisição aqui é simbólica, não envolve pagamento real. Cada pacote gera um lançamento de compra no seu extrato.
         </p>
 
         {sucesso && (
@@ -98,7 +91,7 @@ function ComprarCreditos() {
               <Button
                 variant={pacote.destaque ? 'primary' : 'outline'}
                 fullWidth
-                disabled={processando === pacote.id}
+                disabled={processando !== null}
                 onClick={() => handleAdquirir(pacote)}
               >
                 {processando === pacote.id ? 'Processando...' : 'Adquirir'}

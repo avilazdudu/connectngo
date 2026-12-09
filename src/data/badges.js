@@ -17,7 +17,7 @@ export const badgesDisponiveis = [
       id: 'generoso',
       nome: 'Coração Generoso',
       icone: '💚',
-      descricao: 'Doeu mais de 500 créditos no total.',
+      descricao: 'Doou mais de 500 créditos no total.',
       condicao: (historico) => {
         const total = historico.reduce((s, t) => s + t.valor, 0)
         return total >= 500

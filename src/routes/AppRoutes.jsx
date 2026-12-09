@@ -15,6 +15,9 @@ import ComprarCreditos from '../pages/ComprarCreditos'
 import ComprovanteDoacao from '../pages/ComprovanteDoacao'
 import SobreNos from '../pages/SobreNos'
 import ScrollToTop from './ScrollToTop'
+import ProtectedRoute from './ProtectedRoute'
+
+const so = (perfis, elemento) => <ProtectedRoute perfis={perfis}>{elemento}</ProtectedRoute>
 
 function AppRoutes() {
   return (
@@ -26,15 +29,15 @@ function AppRoutes() {
       <Route path="/cadastro" element={<Cadastro />} />
       <Route path="/sobre" element={<Sobre />} />
       <Route path="/sobre-nos" element={<SobreNos />} />
-      <Route path="/doador/dashboard" element={<DoadorDashboard />} />
-      <Route path="/doador/ongs" element={<DoadorOngs />} />
-      <Route path="/doador/creditos" element={<ComprarCreditos />} />
-      <Route path="/doador/comprovante" element={<ComprovanteDoacao />} />
-      <Route path="/doador/comprovante/:id" element={<ComprovanteDoacao />} />
-      <Route path="/ong/dashboard" element={<OngDashboard />} />
-      <Route path="/ong/marketplace" element={<OngMarketplace />} />
-      <Route path="/empresa/dashboard" element={<EmpresaDashboard />} />
-      <Route path="/empresa/produtos" element={<EmpresaProdutos />} />
+      <Route path="/doador/dashboard" element={so(['doador'], <DoadorDashboard />)} />
+      <Route path="/doador/ongs" element={so(['doador'], <DoadorOngs />)} />
+      <Route path="/doador/creditos" element={so(['doador'], <ComprarCreditos />)} />
+      <Route path="/doador/comprovante" element={so(['doador'], <ComprovanteDoacao />)} />
+      <Route path="/doador/comprovante/:id" element={so(['doador'], <ComprovanteDoacao />)} />
+      <Route path="/ong/dashboard" element={so(['ong'], <OngDashboard />)} />
+      <Route path="/ong/marketplace" element={so(['ong'], <OngMarketplace />)} />
+      <Route path="/empresa/dashboard" element={so(['empresa'], <EmpresaDashboard />)} />
+      <Route path="/empresa/produtos" element={so(['empresa'], <EmpresaProdutos />)} />
       <Route path="/perfil/:id" element={<Perfil />} />
       <Route path="/feed" element={<Feed />} />
     </Routes>

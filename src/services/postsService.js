@@ -1,6 +1,5 @@
 import { supabase } from './supabase'
 
-// Feed com nome da ONG, contagem de curtidas e de comentários.
 export async function getFeed() {
   const { data, error } = await supabase
     .from('posts')
@@ -20,7 +19,6 @@ export async function getFeed() {
   return data
 }
 
-// IDs dos posts que este usuário já curtiu (pra marcar o coração ativo).
 export async function getPostsCurtidosPor(usuarioId) {
   const { data, error } = await supabase
     .from('post_curtidas')

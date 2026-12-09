@@ -1,16 +1,72 @@
-# React + Vite
+# ConnectNGO
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Protótipo do Projeto Integrador (PI 1): uma plataforma de **créditos de impacto em circuito fechado**.
 
-Currently, two official plugins are available:
+1. **Doador** adquire créditos (simulado) e doa a ONGs.
+2. **ONG** usa os créditos recebidos para resgatar insumos no marketplace de empresas parceiras.
+3. **Empresa parceira** acumula os créditos dos resgates e os converte em reais (liquidação simulada).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Todas as movimentações aparecem no extrato (`transacoes`): `compra`, `doacao`, `resgate`, `conversao`.
 
-## React Compiler
+## Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19 + Vite, React Router 7, Tailwind CSS v4
+- Supabase (Postgres) acessado direto do navegador, sem backend próprio
 
-## Expanding the ESLint configuration
+## Como rodar
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build && npm run preview
+```
+
+## Estrutura
+
+```
+src/
+  pages/        telas (uma por rota)
+  components/   componentes de UI reutilizáveis
+  routes/       AppRoutes + ProtectedRoute (guarda por perfil)
+  context/      AuthContext (sessão do protótipo)
+  services/     acesso ao Supabase; creditosService concentra toda movimentação de créditos
+  constants/    listas de domínio únicas (categorias, regiões)
+  utils/        validação de CNPJ
+  config/       fiscal.js (valor do crédito, flag de simulação)
+  data/         badges.js (regras de gamificação, estático por design)
+*.sql           migrações para rodar no SQL Editor do Supabase
+```
+
+## Rotas e perfis
+
+| Rota | Acesso |
+|---|---|
+| `/`, `/sobre`, `/sobre-nos`, `/login`, `/cadastro`, `/feed`, `/perfil/:id` | público |
+| `/doador/*` | só doador |
+| `/ong/*` | só ONG |
+| `/empresa/*` | só empresa |
+
+Visitante é levado ao login; perfil errado volta para o próprio painel.
+
+## Migrações
+
+| Arquivo | Status | O que faz |
+|---|---|---|
+| `MIGRACAO_POSTS.sql` | aplicada | mural (posts, curtidas, comentários) |
+| `MIGRACAO_CONTA.sql` | aplicada | exclusão de conta transacional |
+| `MIGRACAO_CREDITOS.sql` | **pendente** | doação, compra, resgate e conversão em funções transacionais; `ongs.verificada`; `produtos.insumo_essencial` |
+
+Sem `MIGRACAO_CREDITOS.sql`, o app usa um fallback no cliente que funciona mas **não é atômico**.
+
+## O que é simulado neste protótipo
+
+- **Pagamento**: a compra de créditos não cobra nada (`AMBIENTE_SIMULACAO = true` em `src/config/fiscal.js`).
+- **Conversão da empresa**: gera lançamento e zera o saldo, mas não transfere dinheiro.
+- **Comprovante de doação**: sem validade fiscal.
+- **Verificação de ONG**: o CNPJ é validado (dígitos verificadores), mas a curadoria é manual (`ongs.verificada`).
+
+## Limitações de segurança conhecidas
+
+- **Login sem senha**: a sessão é o registro do usuário salvo em `localStorage`. As guardas de rota protegem a navegação, não os dados.
+- **Sem RLS**: com a chave pública, qualquer cliente lê e escreve nas tabelas.
+- Correção planejada: Supabase Auth + RLS, com as funções de crédito usando `auth.uid()` em vez de ids recebidos.

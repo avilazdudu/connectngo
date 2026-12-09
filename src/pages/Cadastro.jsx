@@ -2,21 +2,8 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Navbar, Footer, Input, Button, Badge, ProfileTypeSelector } from '../components'
 import { useAuth } from '../context/AuthContext'
-
-const dashboardPorTipo = {
-  doador: '/doador/dashboard',
-  ong: '/ong/dashboard',
-  empresa: '/empresa/dashboard',
-}
-
-const categoriasOng = [
-  'Assistência Social',
-  'Educação',
-  'Saúde',
-  'Meio Ambiente',
-  'Segurança Alimentar',
-  'Direitos Humanos',
-]
+import { CATEGORIAS_ONG as categoriasOng, REGIOES, DASHBOARD_POR_TIPO as dashboardPorTipo } from '../constants/dominio'
+import { cnpjValido, formatarCnpj, somenteDigitos } from '../utils/cnpj'
 
 const segmentosEmpresa = [
   'Varejo',
@@ -41,6 +28,7 @@ function Cadastro() {
     senha: '',
     cnpj: '',
     categoria: categoriasOng[0],
+    regiao: '',
     descricao: '',
     segmento: segmentosEmpresa[0],
   })
@@ -52,6 +40,16 @@ function Cadastro() {
   async function handleSubmit(e) {
     e.preventDefault()
     setErro('')
+
+    if ((tipo === 'ong' || tipo === 'empresa') && !cnpjValido(form.cnpj)) {
+      setErro('CNPJ inválido: confira os 14 dígitos.')
+      return
+    }
+    if (tipo === 'ong' && !REGIOES.includes(form.regiao)) {
+      setErro('Selecione a região da ONG.')
+      return
+    }
+
     setSubmitting(true)
 
     try {
@@ -60,12 +58,13 @@ function Cadastro() {
         email: form.email.trim().toLowerCase(),
         tipo,
         ...(tipo === 'ong' && {
-          cnpj: form.cnpj.trim(),
+          cnpj: somenteDigitos(form.cnpj),
           categoria: form.categoria,
+          regiao: form.regiao,
           descricao: form.descricao.trim(),
         }),
         ...(tipo === 'empresa' && {
-          cnpj: form.cnpj.trim(),
+          cnpj: somenteDigitos(form.cnpj),
           segmento: form.segmento,
         }),
       }
@@ -147,7 +146,8 @@ function Cadastro() {
                   label="CNPJ"
                   name="cnpj"
                   value={form.cnpj}
-                  onChange={(e) => handleChange('cnpj', e.target.value)}
+                  onChange={(e) => handleChange('cnpj', formatarCnpj(e.target.value))}
+                  inputMode="numeric"
                   placeholder="00.000.000/0001-00"
                   required
                 />
@@ -165,6 +165,24 @@ function Cadastro() {
                       <option key={cat} value={cat}>
                         {cat}
                       </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="regiao" className="block text-sm font-medium text-gray-700 mb-1">
+                    Região
+                  </label>
+                  <select
+                    id="regiao"
+                    value={form.regiao}
+                    onChange={(e) => handleChange('regiao', e.target.value)}
+                    required
+                    className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-800 bg-white"
+                  >
+                    <option value="" disabled>Selecione</option>
+                    {REGIOES.map((r) => (
+                      <option key={r} value={r}>{r}</option>
                     ))}
                   </select>
                 </div>
@@ -196,7 +214,8 @@ function Cadastro() {
                   label="CNPJ"
                   name="cnpj"
                   value={form.cnpj}
-                  onChange={(e) => handleChange('cnpj', e.target.value)}
+                  onChange={(e) => handleChange('cnpj', formatarCnpj(e.target.value))}
+                  inputMode="numeric"
                   placeholder="00.000.000/0001-00"
                   required
                 />
